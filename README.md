@@ -12,6 +12,16 @@ Built as an interactive, rotational 3D page (Three.js) with a
 programmer's field guide to what coffee and chocolate actually do
 to the axes.
 
+## Kinetics, dynamics, kinematics
+
+Kinetics is the rate processes - secretion, conversion, clearance,
+half-lives. Dynamics is how the whole state evolves under those
+rates through the feedback loops. Kinematics is the trajectory
+itself - the path the state traces through the space, geometry
+without causes. What NeuroAnswer shows is the kinematics; what it
+computes is dynamics parameterized by kinetics. Kinematics is the
+visualization layer's proper name.
+
 ## Contents
 
 - model-data.json - the model as data: nodes, axes, edges,
@@ -49,7 +59,7 @@ For the Ember panel, either paste a Model API key into the
 panel (direct mode), or serve through the proxy with the key
 in its environment:
 
-    MODEL_API_KEY=... python3 proxy.py 8000
+    MODEL_API_KEY=<redacted>
 
 ## Status
 
