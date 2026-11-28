@@ -14,13 +14,13 @@ to the axes.
 
 ## Kinetics, dynamics, kinematics
 
-Kinetics is the rate processes - secretion, conversion, clearance,
-half-lives. Dynamics is how the whole state evolves under those
-rates through the feedback loops. Kinematics is the trajectory
-itself - the path the state traces through the space, geometry
-without causes. What NeuroAnswer shows is the kinematics; what it
-computes is dynamics parameterized by kinetics. Kinematics is the
-visualization layer's proper name.
+- *Kinetics* is the rate processes - secretion, conversion, clearance, half-lives.
+
+- *Dynamics* is how the whole state evolves under those rates through the feedback loops.
+
+- *Kinematics* is the trajectory itself - the path the state traces through the space, geometry without causes.
+
+What NeuroAnswer shows are the *kinematics*; what it computes are *dynamics* parameterized by *kinetics*. Kinematics is the visualization layer's proper name.
 
 ## Contents
 
