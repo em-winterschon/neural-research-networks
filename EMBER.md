@@ -27,7 +27,14 @@ advice.
 - Model: muse-ember-1.0 (Muse Ember, Standard mode)
 - Auth: Bearer MODEL_API_KEY (Meta Model API key)
 - Body: OpenAI-compatible chat completions; output capped with
-  max_tokens (600), which is how the Meta API takes the cap.
+  max_tokens, which is how the Meta API takes the cap. Ember
+  reasons before answering and the reasoning draws on the same
+  budget: at 600 the first live call (2026-11-28) returned HTTP
+  200 with an empty completion (finish_reason "length"). The
+  panel now sends max_tokens 3000 and, if a completion still
+  comes back empty on "length", retries once at 8000. Every
+  attempt is logged with its usage, finish_reason and budget,
+  including empty ones - the tokens were spent either way.
 
 ## Two connection modes
 

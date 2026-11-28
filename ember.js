@@ -28,6 +28,14 @@
   var PROXY_URL = './api/chat';
   var MODEL = 'muse-ember-1.0';
   var KEY_SLOT = 'ember_model_api_key';
+  // Ember reasons before it answers, and the reasoning draws on the
+  // same max_tokens budget as the visible text. At 600 the reasoning
+  // ate the whole budget and the completion came back empty with
+  // finish_reason "length" (first live trace, 2026-11-28). Start at
+  // 3000; if a completion still comes back empty on "length", retry
+  // once at 8000. Both attempts are logged in the trace.
+  var MAX_TOKENS = 3000;
+  var MAX_TOKENS_RETRY = 8000;
 
   var SYSTEM_PROMPT = [
     'You explain an interactive 3D model of the human neuro-endocrine system',
@@ -195,34 +203,59 @@
 
   function setStatus(text) { if (els.status) els.status.textContent = text || ''; }
 
+  function cleanDetail(text) {
+    // Error excerpts in the trace stay readable: no raw HTML dumps.
+    if (!text) return '';
+    return String(text).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200);
+  }
+
   function explain() {
     var s = snapshotState();
     if (!s) { setStatus('Viewer state not ready yet - try again in a moment.'); return; }
     var viaProxy = els.modeSel.value === 'proxy';
     var key = (els.keyInput.value || '').trim();
     if (!viaProxy && !key) { setStatus('Paste a Model API key first, or switch to proxy mode.'); return; }
-
     var userPrompt = buildUserPrompt(s);
+    els.go.disabled = true;
+    setStatus('Asking Muse Ember...');
+    attempt(s, userPrompt, viaProxy, key, MAX_TOKENS, false).then(function () {
+      els.go.disabled = false;
+    });
+  }
+
+  function attempt(s, userPrompt, viaProxy, key, maxTokens, isRetry) {
     var body = {
       model: MODEL,
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },
         { role: 'user', content: userPrompt }
       ],
-      max_tokens: 600
+      max_tokens: maxTokens
     };
-
-    els.go.disabled = true;
-    setStatus('Asking Muse Ember...');
     var started = performance.now();
-
     var ctrl = ('AbortController' in window) ? new AbortController() : null;
     var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 60000) : null;
-
     var headers = { 'Content-Type': 'application/json' };
     if (!viaProxy) headers['Authorization'] = 'Bearer ' + key;
 
-    fetch(viaProxy ? PROXY_URL : API_URL, {
+    function baseEntry(latency, httpStatus) {
+      return {
+        ts: new Date().toISOString(),
+        model_requested: MODEL,
+        endpoint: viaProxy ? 'proxy ./api/chat -> ' + API_URL : API_URL,
+        http_status: httpStatus,
+        latency_ms: latency,
+        max_tokens: maxTokens,
+        retry: isRetry,
+        sim_mode: s.mode ? s.mode.id : null,
+        focused_node: s.focused ? s.focused.name : null,
+        request: { system: SYSTEM_PROMPT, user: userPrompt },
+        status: 'error', usage: null, response_id: null, model_returned: null,
+        finish_reason: null, response_text: null, error: null
+      };
+    }
+
+    return fetch(viaProxy ? PROXY_URL : API_URL, {
       method: 'POST',
       headers: headers,
       body: JSON.stringify(body),
@@ -231,57 +264,71 @@
       return resp.text().then(function (text) { return { resp: resp, text: text }; });
     }).then(function (r) {
       if (timer) clearTimeout(timer);
-      var latency = Math.round(performance.now() - started);
-      var entry = {
-        ts: new Date().toISOString(),
-        model_requested: MODEL,
-        endpoint: viaProxy ? 'proxy ./api/chat -> ' + API_URL : API_URL,
-        http_status: r.resp.status,
-        latency_ms: latency,
-        sim_mode: s.mode ? s.mode.id : null,
-        focused_node: s.focused ? s.focused.name : null,
-        request: { system: SYSTEM_PROMPT, user: userPrompt },
-        status: 'error', usage: null, response_id: null, model_returned: null,
-        response_text: null, error: null
-      };
+      var entry = baseEntry(Math.round(performance.now() - started), r.resp.status);
       var json = null;
       try { json = JSON.parse(r.text); } catch (e) { /* non-JSON body */ }
-      if (r.resp.ok && json && json.choices && json.choices[0] &&
-          json.choices[0].message && typeof json.choices[0].message.content === 'string') {
-        entry.status = 'ok';
+      // Identity and usage are recorded whenever the API returned them,
+      // even when the completion itself came back empty - the tokens
+      // were spent either way, and the trace has to show it.
+      if (json) {
         entry.response_id = json.id || null;
         entry.model_returned = json.model || null;
         entry.usage = json.usage || null;
-        entry.response_text = json.choices[0].message.content;
-        els.answer.textContent = entry.response_text;
-        setStatus('');
-      } else {
-        var detail = json && json.error && json.error.message ? json.error.message
-          : (r.text || '').slice(0, 300);
-        entry.error = 'HTTP ' + r.resp.status + (detail ? ': ' + detail : '');
-        setStatus('Ember call failed - ' + entry.error +
-          (viaProxy ? '' : ' If the browser blocked the call, run proxy.py and use proxy mode.'));
+        if (json.choices && json.choices[0]) {
+          entry.finish_reason = json.choices[0].finish_reason || null;
+        }
       }
-      trace.push(entry);
-      renderTrace();
+      var content = (json && json.choices && json.choices[0] &&
+        json.choices[0].message && typeof json.choices[0].message.content === 'string')
+        ? json.choices[0].message.content : null;
+
+      if (r.resp.ok && content) {
+        entry.status = 'ok';
+        entry.response_text = content;
+        trace.push(entry); renderTrace();
+        els.answer.textContent = content;
+        setStatus('');
+        return null;
+      }
+      if (r.resp.ok && json) {
+        // HTTP 200 with no visible text: the reasoning consumed the
+        // token budget (finish_reason "length"). Retry once, larger.
+        entry.status = 'empty';
+        entry.error = 'empty completion (finish_reason: ' +
+          (entry.finish_reason || 'unknown') + ') at max_tokens ' + maxTokens;
+        trace.push(entry); renderTrace();
+        if (entry.finish_reason === 'length' && !isRetry) {
+          setStatus('Ember spent the whole token budget on reasoning and returned no text - retrying with a larger budget...');
+          return attempt(s, userPrompt, viaProxy, key, MAX_TOKENS_RETRY, true);
+        }
+        setStatus('Ember returned no explanation text (finish_reason: ' +
+          (entry.finish_reason || 'unknown') + '). The call and its token usage are logged in the trace.');
+        return null;
+      }
+      // HTTP error or non-JSON body.
+      if (viaProxy && (r.resp.status === 404 || r.resp.status === 405 || r.resp.status === 501)) {
+        entry.error = 'proxy_unavailable: HTTP ' + r.resp.status + ' from ./api/chat - ' +
+          'no proxy is running on this host (static hosting cannot serve it). Use direct mode.';
+        trace.push(entry); renderTrace();
+        setStatus('No proxy on this host - proxy.py is not running here. Switch to direct mode and use your key.');
+        return null;
+      }
+      var detail = (json && json.error && json.error.message) ? json.error.message
+        : cleanDetail(r.text);
+      entry.error = 'HTTP ' + r.resp.status + (detail ? ': ' + detail : '');
+      trace.push(entry); renderTrace();
+      setStatus('Ember call failed - ' + entry.error +
+        (viaProxy ? '' : ' If the browser blocked the call, run proxy.py and use proxy mode.'));
+      return null;
     }).catch(function (err) {
       if (timer) clearTimeout(timer);
-      var latency = Math.round(performance.now() - started);
-      trace.push({
-        ts: new Date().toISOString(), model_requested: MODEL,
-        endpoint: viaProxy ? 'proxy ./api/chat -> ' + API_URL : API_URL,
-        http_status: null, latency_ms: latency,
-        sim_mode: s.mode ? s.mode.id : null,
-        focused_node: s.focused ? s.focused.name : null,
-        request: { system: SYSTEM_PROMPT, user: userPrompt },
-        status: 'error', usage: null, response_id: null, model_returned: null,
-        response_text: null,
-        error: String(err && err.message ? err.message : err)
-      });
-      renderTrace();
-      setStatus('Ember call failed - ' + String(err && err.message ? err.message : err) +
+      var entry = baseEntry(Math.round(performance.now() - started), null);
+      entry.error = String(err && err.message ? err.message : err);
+      trace.push(entry); renderTrace();
+      setStatus('Ember call failed - ' + entry.error +
         (viaProxy ? '' : ' If the browser blocked the call, run proxy.py and use proxy mode.'));
-    }).then(function () { els.go.disabled = false; });
+      return null;
+    });
   }
 
   function renderTrace() {
@@ -297,9 +344,12 @@
       var tok = t.usage ? ('in ' + (t.usage.prompt_tokens || 0) +
         ' / out ' + (t.usage.completion_tokens || 0) +
         ' / total ' + (t.usage.total_tokens || 0)) : 'no usage returned';
+      var what;
+      if (t.status === 'ok') what = tok;
+      else if (t.status === 'empty') what = 'EMPTY (' + (t.finish_reason || '?') + ') - ' + tok;
+      else what = 'ERROR ' + (t.error || '');
       row.textContent = t.ts.slice(11, 19) + ' - ' + (t.sim_mode || '?') +
-        (t.focused_node ? ' - ' + t.focused_node : '') + ' - ' +
-        (t.status === 'ok' ? tok : 'ERROR ' + (t.error || '')) +
+        (t.focused_node ? ' - ' + t.focused_node : '') + ' - ' + what +
         ' - ' + t.latency_ms + ' ms';
       els.traceList.appendChild(row);
     });
