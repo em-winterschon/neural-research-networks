@@ -12,6 +12,16 @@ Built as an interactive, rotational 3D page (Three.js) with a
 programmer's field guide to what coffee and chocolate actually do
 to the axes.
 
+## Live
+
+**https://neuroanswer.ai** - the front door: the reference plates
+below and the way in. The live model itself is at
+https://neuroanswer.ai/viewer.html
+
+![The whole system at a glance - seven nodes, three axes, shown in Decoupled mode](https://human-neuro-endocrine-system-882691.gitlab.io/plates/plate-overview.jpg)
+
+![Coffee x chocolate, node by node - the effects sheet inside the viewer](https://human-neuro-endocrine-system-882691.gitlab.io/plates/plate-coffee.jpg)
+
 ## Kinetics, dynamics, kinematics
 
 - *Kinetics* is the rate processes - secretion, conversion, clearance, half-lives.
@@ -28,7 +38,10 @@ What NeuroAnswer shows are the *kinematics*; what it computes are *dynamics* par
   pathways, the decoupling note, and the coffee/chocolate intake
   module. Colors follow a unified semantic palette (dark
   background #0B0E13; one role, one color).
-- index.html - single-file rotational viewer (v2): turntable
+- index.html - the front door (neuroanswer.ai): the reference
+  plates, the kinetics/dynamics/kinematics framing, and the
+  way into the live model.
+- viewer.html - single-file rotational viewer (v2): turntable
   rotation and orbit controls; clickable HTML pill labels; signal
   particles flowing along curved pathways; three simulation modes
   (Homeostasis / Stressed - the coffee push / Decoupled - a loop
