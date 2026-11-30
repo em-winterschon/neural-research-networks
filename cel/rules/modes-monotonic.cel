@@ -1,0 +1,8 @@
+// modes-monotonic (scope: single)
+// The three simulation modes are an ordered degradation scale:
+// homeostasis above stressed above decoupled. Any dataset whose
+// balances break the order has its modes mislabelled or miscomputed.
+state.sim_modes.filter(m, m.id == "homeostasis")[0].balance
+  > state.sim_modes.filter(m, m.id == "stressed")[0].balance
+&& state.sim_modes.filter(m, m.id == "stressed")[0].balance
+  > state.sim_modes.filter(m, m.id == "decoupled")[0].balance

@@ -1,0 +1,7 @@
+// edge-endpoints-exist (scope: single)
+// Referential integrity: every edge connects two declared nodes.
+// A dangling edge is a loop drawn to nowhere - the diagram would
+// render it and the science would silently lose it.
+state.edges.all(e,
+  e.from in state.nodes.map(n, n.id)
+  && e.to in state.nodes.map(n, n.id))

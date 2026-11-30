@@ -1,0 +1,4 @@
+// balances-in-range (scope: single)
+// Structural validity: every simulated mode balance is a percentage.
+// A dataset that violates this is malformed before any science starts.
+state.sim_modes.all(m, m.balance >= 0 && m.balance <= 100)

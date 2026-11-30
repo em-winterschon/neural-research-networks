@@ -1,0 +1,1 @@
+{"datasets":{"public":"model-data.json"},"tests":[{"expect":true,"rule":"balances-in-range","scope":"single","state":"public"},{"expect":true,"rule":"modes-monotonic","scope":"single","state":"public"},{"expect":true,"rule":"edge-endpoints-exist","scope":"single","state":"public"}]}
