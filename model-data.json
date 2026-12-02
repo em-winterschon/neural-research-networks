@@ -1,6 +1,6 @@
 {
   "model": "The Human Neuro-Endocrine System",
-  "version": "public-2026-11-24",
+  "version": "public-2026-12-02",
   "about": "The human neuro-endocrine system modelled as one looped matrice of causally dependent systems which rely on homeostasis to remain balanced. Neurology, endocrine function and cognition are inseparable: the hypothalamus reads dopamine expression across five dopaminergic pathways and converts it into control signals for the pituitary, its sub-delegate hub, which drives three hormone axes - thyroid (HPT), adrenal (HPA), gonadal (HPG). Every pathway is bidirectional: every link is a feedback loop.",
   "palette": {
     "background": "#0B0E13",
@@ -91,6 +91,18 @@
         -0.9
       ],
       "detail": "The conversion site: peripheral T4 -> T3 conversion happens here, not in the thyroid itself. A loop is only as strong as its conversion step."
+    },
+    {
+      "id": "pancreas",
+      "name": "PANCREAS",
+      "kind": "plant",
+      "color": "#F2E14C",
+      "pos": [
+        3.4,
+        -2.5,
+        0.2
+      ],
+      "detail": "The metabolic plant. Beta cells read blood glucose directly and answer with insulin; alpha cells answer scarcity with glucagon. Insulin gates the liver and the periphery: take up glucose, store it, stop releasing it. The fastest loop in the system - fuel handling cannot wait for the full cascade - and when it slips, every other axis inherits the error."
     }
   ],
   "axes": [
@@ -111,6 +123,12 @@
       "name": "HPG",
       "color": "#E87FB0",
       "detail": "hypothalamus -> pituitary -> gonadal"
+    },
+    {
+      "id": "met",
+      "name": "METABOLIC",
+      "color": "#F2E14C",
+      "detail": "hypothalamus -> pancreas -> liver / kidney"
     }
   ],
   "edges": [
@@ -208,6 +226,30 @@
       "color": "#FF8C69",
       "dashed": true,
       "signal": "cortisol / core output",
+      "pathway": "feedback"
+    },
+    {
+      "from": "hypothalamus",
+      "to": "pancreas",
+      "color": "#9FB6C9",
+      "dashed": true,
+      "signal": "autonomic control of insulin and glucagon release",
+      "pathway": "control"
+    },
+    {
+      "from": "pancreas",
+      "to": "liverkidney",
+      "color": "#F2E14C",
+      "dashed": false,
+      "signal": "insulin - store glucose, stop hepatic glucose release",
+      "pathway": "hormonal"
+    },
+    {
+      "from": "liverkidney",
+      "to": "pancreas",
+      "color": "#7FE8A8",
+      "dashed": true,
+      "signal": "glucose - the level the beta cells read",
       "pathway": "feedback"
     }
   ],
