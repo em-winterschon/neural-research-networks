@@ -3,100 +3,116 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NeuroAnswer - The Human Neuro-Endocrine System</title>
-<meta name="description" content="The human neuro-endocrine system as one looped system: an interactive model. What NeuroAnswer shows are the kinematics; what it computes are dynamics parameterized by kinetics.">
+<title>NeuroAnswer - the human endocrine system as one looped system</title>
+<meta name="description" content="NeuroAnswer is an open-source model of the human endocrine system as one interactive 3D network, with a recorded narrated walkthrough.">
 <style>
-  :root {
-    --bg: #0B0E13;
-    --surface: #11161D;
-    --border: #22303C;
-    --text: #E8EEF4;
-    --muted: #9FB6C9;
-    --accent: #37C8E8;
-  }
   * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
   body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--text);
-    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-    line-height: 1.55;
+    margin: 0; background: #0B0E13; color: #E6EDF3;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-size: 17px; line-height: 1.55;
   }
-  .wrap { max-width: 1080px; margin: 0 auto; padding: 48px 20px 64px; }
-  .wordmark {
-    font-size: 15px; letter-spacing: 4px; color: var(--accent);
-    text-transform: uppercase; margin: 0 0 10px;
+  a { color: #37C8E8; }
+  .site-header {
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 10px;
+    padding: 10px 20px; border-bottom: 1px solid #3A4656; background: #10151C;
   }
-  h1 { font-size: 34px; margin: 0 0 8px; font-weight: 600; }
-  .tagline { font-style: italic; color: var(--muted); margin: 0 0 28px; font-size: 17px; }
-  figure { margin: 0 0 14px; }
-  figure img {
-    width: 100%; height: auto; display: block;
-    border: 1px solid var(--border); background: var(--surface);
+  .wordmark { font-size: 20px; font-weight: 600; letter-spacing: 0.04em; color: #E6EDF3; }
+  .mode-nav { display: flex; gap: 10px; flex-wrap: wrap; }
+  .mode-btn {
+    display: inline-block; padding: 7px 16px; border: 1px solid #3A4656; border-radius: 99px;
+    background: #0B0E13; color: #E6EDF3; text-decoration: none; font-size: 15px;
   }
-  figcaption { color: var(--muted); font-size: 14px; margin-top: 10px; }
-  .door { margin: 30px 0 44px; }
-  .enter {
-    display: inline-block; background: var(--accent); color: #06222B;
-    font-weight: 700; font-size: 18px; text-decoration: none;
-    padding: 14px 34px; border-radius: 6px;
+  .mode-btn:hover { border-color: #37C8E8; color: #37C8E8; }
+  .mode-btn.primary { border-color: #37C8E8; color: #37C8E8; }
+  main { max-width: 880px; margin: 0 auto; padding: 28px 20px 8px; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 6px 0 16px; font-weight: 600; }
+  .intro p { margin: 0 0 14px; }
+  .pointer { color: #9FB6C9; }
+  .video-section { margin-top: 26px; }
+  .player { position: relative; }
+  video {
+    display: block; width: 100%; height: auto; background: #000;
+    border: 1px solid #3A4656; border-radius: 8px;
   }
-  .enter:hover { background: #5BD3EF; }
-  .side {
-    display: inline-block; color: var(--accent); text-decoration: none;
-    margin-left: 22px; font-size: 16px;
+  .play-overlay {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: rgba(11, 14, 19, 0.35); border: 0; border-radius: 8px; cursor: pointer; padding: 0;
   }
-  .side:hover { text-decoration: underline; }
-  h2 { font-size: 21px; margin: 40px 0 10px; font-weight: 600; }
-  .kdk { color: var(--muted); font-size: 16px; }
-  .kdk strong { color: var(--text); font-weight: 600; }
-  .kdk .close { color: var(--text); }
+  .play-circle {
+    display: flex; align-items: center; justify-content: center;
+    width: 84px; height: 84px; border-radius: 50%;
+    background: rgba(16, 21, 28, 0.88); border: 2px solid #37C8E8;
+  }
+  .play-overlay:hover .play-circle { background: rgba(16, 21, 28, 1); }
+  .play-overlay.hidden { display: none; }
+  .caption { margin-top: 12px; color: #9FB6C9; font-size: 15px; }
+  .caption a { margin-left: 10px; }
   footer {
-    margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--border);
-    color: var(--muted); font-size: 14px;
+    max-width: 880px; margin: 34px auto 0; padding: 16px 20px 30px;
+    border-top: 1px solid #3A4656; color: #9FB6C9; font-size: 15px;
+    display: flex; gap: 22px; flex-wrap: wrap;
   }
-  footer a { color: var(--accent); text-decoration: none; }
-  footer a:hover { text-decoration: underline; }
+  @media (max-width: 560px) {
+    body { font-size: 16px; }
+    h1 { font-size: 24px; }
+    .play-circle { width: 64px; height: 64px; }
+  }
 </style>
 </head>
 <body>
-<div class="wrap">
 
-  <p class="wordmark">NeuroAnswer</p>
-  <h1>The Human Neuro-Endocrine System</h1>
-  <p class="tagline">one looped system - every link a feedback loop</p>
+<header class="site-header">
+  <span class="wordmark">NeuroAnswer</span>
+  <nav class="mode-nav">
+    <a class="mode-btn" href="#video">Video mode</a>
+    <a class="mode-btn primary" href="viewer.html">Interactive mode</a>
+  </nav>
+</header>
 
-  <figure>
-    <img src="https://human-neuro-endocrine-system-882691.gitlab.io/plates/plate-overview.jpg" alt="The full neuro-endocrine system model: seven nodes - neuro, hypothalamus, pituitary, thyroid, adrenal, gonadal, liver/kidney - linked by the HPT, HPA and HPG axes, shown in Decoupled mode">
-    <figcaption>The whole system at a glance - the entry point of reference. Seven nodes, three axes (HPT, HPA, HPG), every plant reporting back to its controllers. Shown in Decoupled mode: the conversion loop is cut, balance decays - in a looped system, no failure is local.</figcaption>
-  </figure>
+<main>
+  <section class="intro">
+    <h1>The human endocrine system, as one looped system</h1>
+    <p>Your body runs on a control system you never see. The endocrine system is the body's chemical messaging network: glands release signals called hormones, and those signals coordinate growth, metabolism, stress, and reproduction. The glands talk to each other in feedback loops, sensing, signalling, and correcting, minute by minute. When the loops hold, you feel nothing. That silence is the system succeeding. When a loop breaks, everything downstream drifts.</p>
+    <p>NeuroAnswer makes that control system visible. It is an open-source model of the human endocrine system, drawn as one interactive 3D network: the spheres are the glands and organs, and the lines are the signals between them, who drives whom and who corrects whom. Each state of the system is described as a Conditional Equilibrium State, a snapshot of how well the loops are holding. The movements the model shows are trajectory classes, not fitted predictions. The model data is published in the repository, so anyone can inspect exactly what the model says.</p>
+    <p class="pointer">The video below walks through the whole model in under three minutes.</p>
+  </section>
 
-  <div class="door">
-    <a class="enter" href="viewer.html">Enter the system</a>
-    <a class="side" href="reference/">Reference glossary</a>
-  </div>
+  <section class="video-section" id="video">
+    <div class="player">
+      <video id="demo" controls preload="none" playsinline poster="assets/neuroanswer-demo-poster.jpg">
+        <source src="assets/neuroanswer-demo.mp4" type="video/mp4">
+        Your browser does not support the video element. You can download the walkthrough instead:
+        <a href="assets/neuroanswer-demo.mp4">neuroanswer-demo.mp4</a>
+      </video>
+      <button class="play-overlay" id="play-overlay" aria-label="Play the recorded walkthrough with narration">
+        <span class="play-circle">
+          <svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="#37C8E8"/></svg>
+        </span>
+      </button>
+    </div>
+    <p class="caption">Recorded walkthrough with narration (2:36)<a href="viewer.html">Open the interactive model</a></p>
+  </section>
+</main>
 
-  <h2>Kinetics, dynamics, kinematics</h2>
-  <p class="kdk"><strong>Kinetics</strong> is the rate processes - secretion, conversion, clearance, half-lives.<br>
-  <strong>Dynamics</strong> is how the whole state evolves under those rates through the feedback loops.<br>
-  <strong>Kinematics</strong> is the trajectory itself - the path the state traces through the space, geometry without causes.<br>
-  <span class="close">What NeuroAnswer shows are the kinematics; what it computes are dynamics parameterized by kinetics.</span></p>
+<footer>
+  <a href="https://github.com/em-winterschon/neural-research-networks">GitHub repository</a>
+  <a href="viewer.html">Interactive model</a>
+</footer>
 
-  <h2>One layer down: coffee x chocolate, node by node</h2>
-  <figure>
-    <img src="https://human-neuro-endocrine-system-882691.gitlab.io/plates/plate-coffee.jpg" alt="The viewer with the coffee and chocolate effects sheet open: what each substance does at every node of the system, node by node">
-    <figcaption>The same system, answering a narrower question. Coffee pushes the loop; chocolate brakes the same axis coffee pushes. The viewer carries the full node-by-node sheet, and an "Explain this state" panel powered by Muse Ember that reads the live simulation state and explains it back.</figcaption>
-  </figure>
+<script>
+  (function () {
+    var video = document.getElementById('demo');
+    var overlay = document.getElementById('play-overlay');
+    overlay.addEventListener('click', function () { video.play(); });
+    video.addEventListener('play', function () { overlay.classList.add('hidden'); });
+    video.addEventListener('pause', function () {
+      if (video.currentTime === 0 || video.ended) overlay.classList.remove('hidden');
+    });
+  })();
+</script>
 
-  <div class="door">
-    <a class="enter" href="viewer.html">Open the live model</a>
-  </div>
-
-  <footer>
-    NeuroAnswer - built by Eva Winterschon, Yukon Systems R&amp;D.
-    Source and model data: <a href="https://github.com/em-winterschon/neural-research-networks">github.com/em-winterschon/neural-research-networks</a>
-  </footer>
-
-</div>
 </body>
 </html>
